@@ -401,12 +401,28 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.backend-url != '' }}
         shell: bash
         run: |
-          if [ -f ./custom-config/custom.txt ]; then
-            cp ./custom-config/custom.txt ./rustdesk/databk.txt
-            echo "Injected databk.txt"
+          echo "Checking custom client configuration..."
+
+          if [ ! -s ./custom-config/custom.txt ]; then
+            echo "ERROR: custom.txt is missing or empty!"
+            exit 1
           fi
+
+          mkdir -p ./rustdesk
+
+          cp ./custom-config/custom.txt ./rustdesk/databk.txt
+
+          if [ ! -s ./rustdesk/databk.txt ]; then
+            echo "ERROR: databk.txt was not created!"
+            exit 1
+          fi
+
+          echo "Injected databk.txt successfully"
+          ls -lh ./rustdesk/databk.txt
+
           ASSETS_DIR="./rustdesk/data/flutter_assets/assets"
           mkdir -p "${ASSETS_DIR}"
+
           for LOGO in ./custom-config/logos/*; do
             [ -f "${LOGO}" ] || continue
             cp "${LOGO}" "${ASSETS_DIR}/$(basename "${LOGO}")"
