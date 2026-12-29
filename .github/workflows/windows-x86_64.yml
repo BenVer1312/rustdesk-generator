@@ -400,8 +400,18 @@ jobs:
       - name: Inject custom client files
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.backend-url != '' }}
         shell: bash
+        env:
+          BACKEND_URL: ${{ inputs.backend-url }}
+          BUILD_TOKEN: ${{ inputs.build-token }}
         run: |
-          echo "Checking custom client configuration..."
+          set -euo pipefail
+
+          echo "Fetching custom client configuration again..."
+
+          bash generator-scripts/.github/scripts/fetch-custom-config.sh \
+            "$BACKEND_URL" \
+            "$BUILD_TOKEN" \
+            ./custom-config
 
           if [ ! -s ./custom-config/custom.txt ]; then
             echo "ERROR: custom.txt is missing or empty!"
@@ -409,7 +419,6 @@ jobs:
           fi
 
           mkdir -p ./rustdesk
-
           cp ./custom-config/custom.txt ./rustdesk/databk.txt
 
           if [ ! -s ./rustdesk/databk.txt ]; then
@@ -421,12 +430,12 @@ jobs:
           ls -lh ./rustdesk/databk.txt
 
           ASSETS_DIR="./rustdesk/data/flutter_assets/assets"
-          mkdir -p "${ASSETS_DIR}"
+          mkdir -p "$ASSETS_DIR"
 
           for LOGO in ./custom-config/logos/*; do
-            [ -f "${LOGO}" ] || continue
-            cp "${LOGO}" "${ASSETS_DIR}/$(basename "${LOGO}")"
-            echo "Injected logo: $(basename "${LOGO}")"
+            [ -f "$LOGO" ] || continue
+            cp "$LOGO" "$ASSETS_DIR/$(basename "$LOGO")"
+            echo "Injected logo: $(basename "$LOGO")"
           done
 
       - name: Upload unsigned
